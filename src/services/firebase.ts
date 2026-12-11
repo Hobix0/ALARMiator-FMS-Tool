@@ -16,8 +16,6 @@ let db: Database | undefined;
 /** Lokale Entwicklung gegen die Firebase-Emulatoren: VITE_USE_EMULATOR=1 */
 const useEmulator = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATOR === "1";
 
-export const usingEmulator = (): boolean => useEmulator;
-
 export function isConfigured(): boolean {
   return useEmulator || (Boolean(FIREBASE_CONFIG.apiKey) && Boolean(FIREBASE_CONFIG.databaseURL));
 }

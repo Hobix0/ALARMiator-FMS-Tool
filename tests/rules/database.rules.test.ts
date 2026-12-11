@@ -174,21 +174,3 @@ describe("admin", () => {
     await assertFails(set(ref(db("admin1"), `${P}/users/admin1`), { role: "viewer", name: "x" }));
   });
 });
-
-describe("Sperrliste (Alarminator-Anmeldung)", () => {
-  it("nur Admins sperren, entsperren und lesen", async () => {
-    await assertSucceeds(update(ref(db("admin1"), P), { "users/op1": null, "blocked/op1": { name: "Operator" } }));
-    await assertSucceeds(get(ref(db("admin1"), `${P}/blocked`)));
-    await assertSucceeds(remove(ref(db("admin1"), `${P}/blocked/op1`)));
-    await assertFails(get(ref(db("op1"), `${P}/blocked`)));
-    await assertFails(set(ref(db("op1"), `${P}/blocked/view1`), { name: "x" }));
-    await assertFails(set(ref(db("stranger"), `${P}/blocked/stranger`), { name: "x" }));
-  });
-  it("Admin kann sich nicht selbst sperren", async () => {
-    await assertFails(set(ref(db("admin1"), `${P}/blocked/admin1`), { name: "x" }));
-  });
-  it("Fehlversuchs-Zaehler sind fuer niemanden lesbar", async () => {
-    await assertFails(get(ref(db("admin1"), "ratelimit")));
-    await assertFails(set(ref(db("admin1"), "ratelimit/x"), { n: 0, since: 0 }));
-  });
-});

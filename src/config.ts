@@ -42,7 +42,3 @@ export const MAP_CONFIG = {
   maxZoomOnFit: 16,
   initialZoom: 13,
 } as const;
-
-/** Cloud Function "alarminatorLogin" (Region muss zu functions/src/index.ts passen). */
-export const LOGIN_FUNCTION_URL =
-  `https://europe-west1-${FIREBASE_CONFIG.projectId}.cloudfunctions.net/alarminatorLogin`;

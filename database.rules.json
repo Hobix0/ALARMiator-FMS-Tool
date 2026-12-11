@@ -125,19 +125,6 @@
             }
           }
         },
-        "blocked": {
-          ".read": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin'",
-          "$uid": {
-            ".write": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin' && $uid !== auth.uid",
-            ".validate": "newData.hasChildren(['name'])",
-            "name": {
-              ".validate": "newData.isString() && newData.val().length <= 60"
-            },
-            "$other": {
-              ".validate": false
-            }
-          }
-        },
         "$other": {
           ".validate": false
         }

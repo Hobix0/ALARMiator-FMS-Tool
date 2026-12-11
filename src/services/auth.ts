@@ -11,15 +11,13 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
-  signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
 } from "firebase/auth";
 import { onValue, ref, serverTimestamp, set } from "firebase/database";
 import type { Role } from "../domain/types";
 import { parseUserRecord } from "../domain/validate";
-import { LOGIN_FUNCTION_URL } from "../config";
-import { getDb, getFbAuth, ovPath, usingEmulator } from "./firebase";
+import { getDb, getFbAuth, ovPath } from "./firebase";
 
 export type Session =
   | { state: "loading" }
@@ -84,43 +82,6 @@ export async function signIn(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(getFbAuth(), email.trim(), password);
 }
 
-/**
- * Anmeldung mit Alarminator-Benutzername und -Passwort.
- * Die Pruefung macht die Cloud Function (serverseitig) – die App selbst
- * kann das Ergebnis nicht faelschen. Das Passwort wird nirgends gespeichert.
- */
-export async function signInAlarminator(username: string, password: string): Promise<void> {
-  const url = usingEmulator()
-    ? "http://127.0.0.1:5001/demo-fms/europe-west1/alarminatorLogin"
-    : LOGIN_FUNCTION_URL;
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: { username: username.trim(), password } }),
-      credentials: "omit",
-      cache: "no-store",
-      referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(25_000),
-    });
-  } catch {
-    throw new AuthFailure("Keine Verbindung.");
-  }
-  const body: unknown = await res.json().catch(() => null);
-  const obj = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const result = obj.result as { token?: unknown } | undefined;
-  if (res.ok && typeof result?.token === "string") {
-    await signInWithCustomToken(getFbAuth(), result.token);
-    return;
-  }
-  const err = obj.error as { message?: unknown } | undefined;
-  throw new AuthFailure(typeof err?.message === "string" && err.message.length < 120 ? err.message : "Anmeldung fehlgeschlagen.");
-}
-
-/** Fehler mit fertiger deutscher Meldung. */
-export class AuthFailure extends Error {}
-
 export async function signUp(email: string, password: string): Promise<void> {
   await createUserWithEmailAndPassword(getFbAuth(), email.trim(), password);
 }
@@ -146,7 +107,6 @@ export async function requestAccess(name: string): Promise<void> {
 
 /** Verstaendliche deutsche Fehlermeldungen (ohne technische Details). */
 export function authErrorMessage(err: unknown): string {
-  if (err instanceof AuthFailure) return err.message;
   const code = typeof err === "object" && err && "code" in err ? String((err as { code: unknown }).code) : "";
   switch (code) {
     case "auth/invalid-credential":

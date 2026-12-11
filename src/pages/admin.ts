@@ -11,8 +11,8 @@ import { ISSI_RE } from "../domain/validate";
 import { toStatusCode } from "../domain/status";
 import { getDb, ovPath } from "../services/firebase";
 import {
-  grantRole, rejectRequest, revokeUser, setIssis, setSecrets, unblockUser,
-  watchBlocked, watchIssis, watchRequests, watchSecrets, watchUsers,
+  grantRole, rejectRequest, revokeUser, setIssis, setSecrets,
+  watchIssis, watchRequests, watchSecrets, watchUsers,
 } from "../services/store";
 import { badge, confirmDialog, formatTime, h, replaceChildren, toast } from "../ui/dom";
 import { type ReadySession, roleLabel, startPage } from "../ui/gate";
@@ -39,14 +39,12 @@ function mount(session: ReadySession): () => void {
   const bar = renderBar(session, "admin", "Verwaltung");
   const reqBody = h("div");
   const usersBody = h("div");
-  const blockedBody = h("div");
   const issiBody = h("div");
   const secretBody = h("div");
   const logBody = h("div");
   const main = h("main", { class: "scroll" }, h("div", { class: "admin" },
     panel("Zugangsanfragen", "Neue Konten erscheinen hier. Nur Personen freischalten, die du eindeutig zuordnen kannst.", reqBody),
-    panel("Nutzer", "Wer sich mit Alarminator-Zugangsdaten anmeldet, erscheint hier automatisch mit „Status senden“. „Ansehen“ zeigt nur Karte und Liste, „Admin“ alles. Deine eigene Rolle kannst du nicht ändern.", usersBody),
-    panel("Gesperrt", "Gesperrte Personen können sich auch mit gültigen Alarminator-Daten nicht anmelden.", blockedBody),
+    panel("Nutzer", "„Ansehen“ zeigt Karte und Liste, „Status senden“ zusätzlich das Bedienteil, „Admin“ alles. Deine eigene Rolle kannst du nicht ändern.", usersBody),
     panel("ISSIs", "Nur Ziffern. Sichtbar ausschließlich für Konten mit „Status senden“ oder „Admin“.", issiBody),
     panel("Alarminator-Zugang", "Wird nie im Browser gespeichert, nur in der geschützten Datenbank.", secretBody),
     panel("Protokoll", "Die letzten 50 Statuswechsel.", logBody)));
@@ -80,7 +78,7 @@ function mount(session: ReadySession): () => void {
     users = u;
     const list = [...u].sort((a, b) => a[1].name.localeCompare(b[1].name, "de"));
     replaceChildren(usersBody, h("table", { class: "tbl" },
-      h("thead", null, h("tr", null, h("th", null, "Name"), h("th", { class: "hide-sm" }, "Anmeldung"), h("th", null, "Rolle"), h("th", null))),
+      h("thead", null, h("tr", null, h("th", null, "Name"), h("th", { class: "hide-sm" }, "E-Mail"), h("th", null, "Rolle"), h("th", null))),
       h("tbody", null, ...list.map(([uid, r]) => {
         const self = uid === session.uid;
         const sel = roleSelect(r.role, self);
@@ -92,25 +90,13 @@ function mount(session: ReadySession): () => void {
         });
         return h("tr", null,
           h("td", null, r.name || "–", self ? h("span", { class: "muted" }, " (du)") : null),
-          h("td", { class: "hide-sm" }, uid.startsWith("am_") ? "Alarminator" : r.email ?? ""),
+          h("td", { class: "hide-sm" }, r.email ?? ""),
           h("td", null, sel),
           h("td", { class: "act" }, self ? null : h("button", { class: "btn small", type: "button", on: { click: async () => {
             if (await confirmDialog({ title: "Zugang entziehen", text: `${r.name} sofort sperren?`, confirm: "Entziehen", danger: true }))
-              await revokeUser(uid, r.name).catch(() => toast("Fehlgeschlagen.", "err"));
+              await revokeUser(uid).catch(() => toast("Fehlgeschlagen.", "err"));
           } } }, "Entziehen")));
       }))));
-  }));
-
-  /* ---------- Gesperrt ---------- */
-  unsubs.push(watchBlocked((b) => {
-    if (!b.size) return replaceChildren(blockedBody, h("p", { class: "empty muted" }, "Niemand gesperrt."));
-    replaceChildren(blockedBody, h("table", { class: "tbl" },
-      h("tbody", null, ...[...b].map(([uid, name]) => h("tr", null,
-        h("td", null, name || "–"),
-        h("td", { class: "act" }, h("button", { class: "btn small", type: "button", on: { click: async () => {
-          if (await confirmDialog({ title: "Entsperren", text: `${name || "Diese Person"} wieder zulassen? Bei der nächsten Anmeldung gibt es „Status senden“.`, confirm: "Entsperren" }))
-            await unblockUser(uid).catch(() => toast("Fehlgeschlagen.", "err"));
-        } } }, "Entsperren")))))));
   }));
 
   /* ---------- ISSIs ----------

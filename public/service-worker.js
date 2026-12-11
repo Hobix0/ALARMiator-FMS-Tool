@@ -2,7 +2,7 @@
    Dadurch kommt jede neue Version beim naechsten Oeffnen sofort an.
    Fremde Hosts (Firebase, Kartenkacheln, Alarminator) werden nie gespeichert,
    ebenso keine Antworten mit Fehlern. */
-const CACHE = "fms-v6";
+const CACHE = "fms-v5";
 
 self.addEventListener("install", () => self.skipWaiting());
 
