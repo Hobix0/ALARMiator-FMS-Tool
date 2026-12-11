@@ -1,0 +1,85 @@
+/* ---------- Statusschild: die ganze Flaeche in der aktuellen Statusfarbe ---------- */
+.plate {
+  flex: none; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 16px;
+  padding: 14px 16px 16px; background: var(--st-bg, var(--surface-2)); color: var(--st-fg, var(--ink));
+  transition: background-color .25s;
+}
+.plate .code { grid-row: 1 / span 2; font-size: clamp(64px, 20vw, 96px); font-weight: 700; line-height: .85; font-variant-numeric: tabular-nums; }
+.plate .target { font-size: 26px; font-weight: 700; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plate .slabel { font-size: 18px; font-weight: 500; opacity: .92; }
+.plate .slabel time { opacity: .8; }
+.plate .members { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.plate .members span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 6px;
+  background: rgba(255,255,255,.88); color: #0d1b33; font-size: 15px; font-weight: 600;
+}
+.plate .members .badge { min-width: 22px; height: 22px; font-size: 15px; border-radius: 4px; }
+.plate .test {
+  grid-column: 1 / -1; justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, #ffcc00 0 10px, #1a1a1a 10px 20px); color: #fff;
+  font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+
+/* ---------- Auswahl ---------- */
+.controls { flex: none; display: flex; gap: 8px; padding: 10px 10px 0; }
+.seg { flex: none; display: flex; background: var(--surface-2); border-radius: 10px; padding: 3px; }
+.seg button {
+  border: 0; border-radius: 8px; background: none; color: var(--ink-2); min-height: 42px; padding: 0 12px;
+  font-size: 17px; font-weight: 600; cursor: pointer;
+}
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.picker { flex: 1; min-width: 0; }
+.picker select {
+  width: 100%; height: 48px; padding: 0 36px 0 12px; appearance: none; -webkit-appearance: none;
+  border: 1px solid var(--edge); border-radius: 10px; background-color: var(--surface); color: var(--ink);
+  font-size: 18px; font-weight: 600; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position: right 18px center, right 12px center; background-size: 6px 6px; background-repeat: no-repeat;
+}
+.tools { flex: none; display: flex; padding: 8px 10px; }
+.tools .btn { flex: 1; min-height: 42px; }
+.readonly-note { flex: none; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); }
+
+/* ---------- Tastenfeld (Gummitasten) ---------- */
+.keypad {
+  flex: 1; min-height: 0; display: grid; gap: 8px; padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr)) minmax(0, .7fr);
+}
+.key {
+  position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 6px 6px 12px; border: 0; border-radius: 14px; cursor: pointer; color: var(--ink);
+  background: var(--key); box-shadow: 0 3px 0 var(--key-shadow), 0 4px 8px rgba(0,0,0,.12);
+}
+.key::after { /* Leuchtkante in Statusfarbe */
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 6px; height: 4px; border-radius: 2px; background: var(--st-bg);
+}
+.key .key-num { font-size: clamp(34px, 10vw, 52px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.key .key-label { font-size: clamp(13px, 3.4vw, 16px); line-height: 1.1; text-align: center; color: var(--ink-2); margin-top: 2px; }
+.key:not(:disabled):active { transform: translateY(3px); box-shadow: 0 0 0 var(--key-shadow), 0 1px 3px rgba(0,0,0,.15); }
+.key:disabled { opacity: .3; box-shadow: none; cursor: not-allowed; }
+.key:disabled::after { display: none; }
+.key[aria-pressed="true"] { background: var(--st-bg); color: var(--st-fg); }
+.key[aria-pressed="true"] .key-label { color: var(--st-fg); }
+.key[aria-pressed="true"]::after { background: currentColor; opacity: .6; }
+
+/* Notruf: Warnmarkierung, ganze Breite */
+.key.zero {
+  grid-column: 1 / -1; flex-direction: row; gap: 14px;
+  background: repeating-linear-gradient(-45deg, #c8102e 0 16px, #ffffff 16px 32px);
+  box-shadow: 0 3px 0 #7d0a1d, 0 4px 8px rgba(0,0,0,.15);
+}
+.key.zero::after { display: none; }
+.key.zero .key-num, .key.zero .key-label {
+  background: #c8102e; color: #fff; padding: 2px 12px; border-radius: 8px;
+}
+.key.zero .key-label { font-size: 19px; font-weight: 700; margin: 0; padding: 6px 12px; }
+.key.zero[aria-pressed="true"] { background: #c8102e; }
+
+.keypad.busy { opacity: .7; }
+.keypad.busy .key { pointer-events: none; }
+
+@media (min-width: 700px) {
+  body.bedienteil { align-items: center; }
+  body.bedienteil > .bar { align-self: stretch; }
+  .plate, .controls, .tools, .keypad, .readonly-note { width: min(560px, 100%); }
+}
