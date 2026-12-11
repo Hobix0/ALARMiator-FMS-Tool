@@ -61,7 +61,7 @@ function mount(session: ReadySession): () => void {
   // Deaktivierte Status (DISABLED_STATUS) werden gar nicht erst angezeigt,
   // dadurch werden die uebrigen Tasten groesser.
   const shown = KEYPAD_ORDER.filter((n) => !DISABLED_STATUS.includes(n));
-  keypad.style.setProperty("--rows", String(Math.ceil(shown.filter((n) => n !== 0).length / 3)));
+  keypad.style.setProperty("--rows", String(Math.ceil(shown.filter((n) => n !== 0).length / 3) + 1));
   for (const n of shown) {
     const disabled = !canSend;
     const b = h("button", {

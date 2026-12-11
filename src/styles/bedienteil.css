@@ -43,7 +43,7 @@
 /* ---------- Tastenfeld (Gummitasten) ---------- */
 .keypad {
   flex: 1; min-height: 0; display: grid; gap: 8px; padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
-  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr)) minmax(0, .7fr);
+  grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr));
 }
 .key {
   position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -62,18 +62,9 @@
 .key[aria-pressed="true"] .key-label { color: var(--st-fg); }
 .key[aria-pressed="true"]::after { background: currentColor; opacity: .6; }
 
-/* Notruf: Warnmarkierung, ganze Breite */
-.key.zero {
-  grid-column: 1 / -1; flex-direction: row; gap: 14px;
-  background: repeating-linear-gradient(-45deg, #c8102e 0 16px, #ffffff 16px 32px);
-  box-shadow: 0 3px 0 #7d0a1d, 0 4px 8px rgba(0,0,0,.15);
-}
-.key.zero::after { display: none; }
-.key.zero .key-num, .key.zero .key-label {
-  background: #c8102e; color: #fff; padding: 2px 12px; border-radius: 8px;
-}
-.key.zero .key-label { font-size: 19px; font-weight: 700; margin: 0; padding: 6px 12px; }
-.key.zero[aria-pressed="true"] { background: #c8102e; }
+/* Notruf: aussehen wie alle anderen Tasten, Platz unten in der Mitte
+   (wie beim klassischen Tastenfeld). Schutz bietet die Rueckfrage. */
+.key.zero { grid-column: 2; }
 
 .keypad.busy { opacity: .7; }
 .keypad.busy .key { pointer-events: none; }
