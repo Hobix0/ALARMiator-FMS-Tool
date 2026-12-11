@@ -33,6 +33,8 @@ export function createVehicleMap(container: HTMLElement, opts: { autoFit: boolea
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "© OpenStreetMap",
+    // OSM verlangt einen Referer (Tile-Policy). Nur die Domain wird gesendet, kein Pfad.
+    referrerPolicy: "strict-origin",
   }).addTo(map);
 
   L.circleMarker([BASE_LOCATION.lat, BASE_LOCATION.lng], {
