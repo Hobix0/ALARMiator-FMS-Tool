@@ -8,7 +8,7 @@ import { CONFIRM_STATUS, DISABLED_STATUS, KEYPAD_ORDER, STATUS, statusInfo } fro
 import type { AlarminatorSecrets, StatusCode, Vehicle, VehicleState } from "../domain/types";
 import { sendStatus } from "../services/alarminator";
 import { hasRole } from "../services/auth";
-import { currentPosition } from "../services/geolocation";
+import { currentPosition, initLocation } from "../services/geolocation";
 import { startPoller } from "../services/poller";
 import { watchIssis, watchSecrets, watchVehicles, writePosition, writeStatus } from "../services/store";
 import { badge, confirmDialog, formatAge, h, paintStatus, replaceChildren, toast } from "../ui/dom";
@@ -209,6 +209,8 @@ function mount(session: ReadySession): () => void {
     });
     if (ok) void reportPosition(ms.map((m) => m.key));
   });
+
+  if (canSend && prefs.sendPosition) void initLocation();
 
   /* ---------- Daten ---------- */
   const unsubs = [watchVehicles((s) => { states = s; render(); })];
