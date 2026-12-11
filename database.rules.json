@@ -1,0 +1,134 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "fms": {
+      "$ov": {
+        "vehicles": {
+          ".read": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() != null",
+          "$key": {
+            ".write": "auth != null && (root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'operator' || root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin') && newData.exists()",
+            ".validate": "$key.matches(/^[a-z0-9_]{1,40}$/) && newData.child('by').val() === auth.uid",
+            "status": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 === 0"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "source": {
+              ".validate": "newData.val() === 'app' || newData.val() === 'alarminator'"
+            },
+            "by": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "lat": {
+              ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+            },
+            "lng": {
+              ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+            },
+            "posTs": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "log": {
+          ".read": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin'",
+          "$id": {
+            ".write": "auth != null && (root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'operator' || root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin') && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['key', 'status', 'ts', 'source', 'by'])",
+            "key": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{1,40}$/)"
+            },
+            "status": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 === 0"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "source": {
+              ".validate": "newData.val() === 'app' || newData.val() === 'alarminator'"
+            },
+            "by": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "private": {
+          ".read": "auth != null && (root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'operator' || root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin')",
+          "issi": {
+            "$key": {
+              ".write": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin'",
+              ".validate": "$key.matches(/^[a-z0-9_]{1,40}$/) && newData.isString() && newData.val().matches(/^[0-9]{1,8}$/)"
+            }
+          },
+          "alarminator": {
+            ".write": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin'",
+            ".validate": "newData.hasChildren(['token'])",
+            "token": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
+            },
+            "basic": {
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "users": {
+          ".read": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin'",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin' && $uid !== auth.uid",
+            ".validate": "newData.hasChildren(['role', 'name'])",
+            "role": {
+              ".validate": "newData.isString() && newData.val().matches(/^(viewer|operator|admin)$/)"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "email": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "requests": {
+          ".read": "auth != null && root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin'",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && ((auth.uid === $uid && newData.exists() && !root.child('fms').child($ov).child('users').child($uid).exists()) || (root.child('fms').child($ov).child('users').child(auth.uid).child('role').val() === 'admin' && !newData.exists()))",
+            ".validate": "newData.hasChildren(['name', 'email', 'ts'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "email": {
+              ".validate": "newData.isString() && newData.val() === auth.token.email"
+            },
+            "ts": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
