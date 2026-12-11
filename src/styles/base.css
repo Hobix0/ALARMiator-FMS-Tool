@@ -183,3 +183,4 @@ dialog.danger { box-shadow: 0 0 0 4px var(--danger), 0 20px 50px rgba(0,0,0,.4);
 .notice.offline { background: var(--focus); color: #1a1a1a; }
 .notice.update { background: var(--ok); color: #fff; }
 .notice .btn { min-height: 32px; font-size: 15px; background: #fff; color: #111; border: 0; }
+.uid-row { display: flex; gap: 8px; align-items: center; } .uid-row input { flex: 1; font-size: 14px; }

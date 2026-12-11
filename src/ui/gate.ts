@@ -183,7 +183,16 @@ function noAccess(s: Extract<Session, { state: "noAccess" }>, setHead: SetHead):
   const logout = h("button", { class: "btn", type: "button", on: { click: () => void signOut() } }, "Abmelden");
   if (s.requested) {
     setHead("Warte auf Freigabe", "Ein Admin muss dein Konto freischalten. Danach geht es hier von selbst weiter.");
-    return [h("p", null, `Angemeldet als ${s.email}.`), h("div", { class: "actions" }, logout)];
+    // Benutzer-ID anzeigen: wird fuer den allerersten Admin in der
+    // Firebase-Konsole gebraucht (siehe README, "Ersten Admin anlegen").
+    const copy = h("button", { class: "btn small", type: "button" }, "Kopieren");
+    copy.addEventListener("click", () => {
+      void navigator.clipboard?.writeText(s.uid).then(() => toast("Benutzer-ID kopiert.", "ok"), () => undefined);
+    });
+    return [h("p", null, `Angemeldet als ${s.email}.`),
+      h("div", { class: "field" }, h("label", { for: "gUid" }, "Deine Benutzer-ID"),
+        h("div", { class: "uid-row" }, h("input", { id: "gUid", readonly: true, value: s.uid }), copy)),
+      h("div", { class: "actions" }, logout)];
   }
   setHead("Zugang beantragen", "Gib deinen Namen an, damit ein Admin dich zuordnen kann.");
   const name = h("input", { id: "gName", required: true, maxlength: 60, autocomplete: "name" });
