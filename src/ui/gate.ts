@@ -12,6 +12,7 @@ import {
   requestAccess,
   resetPassword,
   signIn,
+  signInAlarminator,
   signOut,
   signUp,
   watchSession,
@@ -110,6 +111,50 @@ function renderGate(card: HTMLElement, setHead: SetHead, s: Session, minRole: Ro
 }
 
 function loginForm(setHead: SetHead): Node[] {
+  return alarminatorForm(setHead);
+}
+
+/** Standard: Anmeldung mit den Alarminator-Zugangsdaten. */
+function alarminatorForm(setHead: SetHead): Node[] {
+  setHead("Anmelden", "Mit deinem Alarminator-Benutzernamen und -Passwort. Danach bleibst du angemeldet.");
+  const user = h("input", { id: "gUser", type: "text", autocomplete: "username", required: true, maxlength: 64,
+    autocapitalize: "none", autocorrect: "off", spellcheck: "false" });
+  const pw = h("input", { id: "gPw", type: "password", autocomplete: "current-password", required: true, maxlength: 128 });
+  const err = h("p", { class: "error", role: "alert" });
+  const submit = h("button", { class: "btn primary", type: "submit" }, "Anmelden");
+  const other = h("button", { class: "btn link", type: "button" }, "Mit E-Mail anmelden (Reserve)");
+  const holder = h("div");
+  other.addEventListener("click", () => replaceChildren(holder, ...emailForm(setHead, () => replaceChildren(holder, ...alarminatorForm(setHead)))));
+  const form = h("form", {
+    on: {
+      submit: async (e) => {
+        e.preventDefault();
+        err.textContent = "";
+        submit.disabled = true;
+        submit.textContent = "Prüfe …";
+        try {
+          await signInAlarminator(user.value, pw.value);
+        } catch (ex) {
+          err.textContent = authErrorMessage(ex);
+          pw.value = "";
+          pw.focus();
+        } finally {
+          submit.disabled = false;
+          submit.textContent = "Anmelden";
+        }
+      },
+    },
+  },
+    h("div", { class: "field" }, h("label", { for: "gUser" }, "Alarminator-Benutzername"), user),
+    h("div", { class: "field" }, h("label", { for: "gPw" }, "Passwort"), pw),
+    err, submit,
+    h("div", { class: "row" }, other));
+  replaceChildren(holder, form);
+  return [holder];
+}
+
+/** Reserve: Firebase-Konto mit E-Mail und Passwort. */
+function emailForm(setHead: SetHead, back: () => void): Node[] {
   let mode: "login" | "signup" = "login";
   const email = h("input", { id: "gEmail", type: "email", autocomplete: "username", required: true, inputmode: "email" });
   const pw = h("input", { id: "gPw", type: "password", autocomplete: "current-password", required: true, minlength: 6 });
@@ -175,12 +220,17 @@ function loginForm(setHead: SetHead): Node[] {
     h("div", { class: "field" }, h("label", { for: "gEmail" }, "E-Mail"), email),
     h("div", { class: "field" }, h("label", { for: "gPw" }, "Passwort"), pw),
     pw2Field, err, submit,
-    h("div", { class: "row" }, toggle, forgot));
+    h("div", { class: "row" }, toggle, forgot),
+    h("div", { class: "row" }, h("button", { class: "btn link", type: "button", on: { click: back } }, "Zurück zur Alarminator-Anmeldung")));
   return [form];
 }
 
 function noAccess(s: Extract<Session, { state: "noAccess" }>, setHead: SetHead): Node[] {
   const logout = h("button", { class: "btn", type: "button", on: { click: () => void signOut() } }, "Abmelden");
+  if (s.uid.startsWith("am_")) {
+    setHead("Kein Zugang", "Dein Zugang wurde gesperrt. Bitte an einen Admin wenden.");
+    return [h("div", { class: "actions" }, logout)];
+  }
   if (s.requested) {
     setHead("Warte auf Freigabe", "Ein Admin muss dein Konto freischalten. Danach geht es hier von selbst weiter.");
     // Benutzer-ID anzeigen: wird fuer den allerersten Admin in der

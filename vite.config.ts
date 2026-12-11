@@ -6,6 +6,8 @@ const page = (name: string) => resolve(import.meta.dirname, name);
 
 /** Muss zu ALARMINATOR_ORIGIN / FIREBASE_CONFIG in src/config.ts passen. */
 const ALARMINATOR = "https://alarm.thw-remscheid.de";
+/** Cloud Function fuer die Anmeldung mit Alarminator-Zugangsdaten. */
+const FUNCTIONS = "https://europe-west1-fmstool.cloudfunctions.net";
 
 /** Content-Security-Policy: nur eigene Skripte; Verbindungen nur zu Firebase,
  *  Alarminator und den OSM-Kartenkacheln. Verhindert, dass eingeschleuster
@@ -17,7 +19,7 @@ const CSP = [
   "style-src 'self'",
   "img-src 'self' data: https://tile.openstreetmap.org",
   "font-src 'self'",
-  `connect-src 'self' ${ALARMINATOR} https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com`,
+  `connect-src 'self' ${ALARMINATOR} ${FUNCTIONS} https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com`,
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",

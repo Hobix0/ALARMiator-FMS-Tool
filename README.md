@@ -14,10 +14,16 @@ Statusliste aller Fahrzeuge. Installierbar als App (PWA), geschrieben in TypeScr
 
 ## Sicherheit in Kürze
 
-- **Anmeldung pro Person** (E-Mail + Passwort, Firebase Auth). Man meldet sich einmal pro Gerät an
-  und bleibt angemeldet. Passwort-Manager und „Passwort vergessen“ funktionieren.
-- **Freigabe durch Admins:** Neue Konten sehen nichts, bis ein Admin eine Rolle vergibt:
-  *Ansehen*, *Status senden* oder *Admin*.
+- **Anmeldung mit den eigenen Alarminator-Zugangsdaten.** Ein eigenes Konto ist nicht nötig.
+  Die Cloud Function [`functions/src/index.ts`](functions/src/index.ts) prüft Benutzername und
+  Passwort serverseitig beim Alarminator und stellt danach eine Firebase-Anmeldung aus. Das Passwort
+  wird nirgends gespeichert oder protokolliert. Nach 5 Fehlversuchen ist der Benutzername für
+  15 Minuten gesperrt (pro IP-Adresse nach 30). Man meldet sich einmal pro Gerät an und bleibt angemeldet.
+- **Rollen:** Wer sich mit gültigen Alarminator-Daten anmeldet, bekommt automatisch *Status senden*.
+  *Admin* vergibt ein Admin in `admin.html`. Wem der Zugang entzogen wird, der landet auf der
+  Sperrliste und kommt auch mit gültigen Alarminator-Daten nicht mehr hinein.
+- **Reserve:** Anmeldung mit E-Mail + Passwort (Firebase Auth) bleibt möglich, z. B. falls der
+  Alarminator ausfällt. Solche Konten muss ein Admin freischalten.
 - **Die Rechte prüft der Server**, nicht der Browser: [`database.rules.json`](database.rules.json).
   Die Regeln prüfen außerdem jeden Wert (Status nur 0–9, Koordinaten im gültigen Bereich, keine
   Fremdfelder) und den Absender (`by` = angemeldete Person, Zeitstempel vom Server).
@@ -55,6 +61,40 @@ In der [Firebase-Konsole](https://console.firebase.google.com) im Projekt `fmsto
    einfügen und veröffentlichen. Alternativ `npx firebase deploy --only database`.
 6. Empfohlen: in der Google Cloud Console den API-Schlüssel auf HTTP-Referrer
    `https://hobix0.github.io/*` beschränken.
+
+### 1b. Anmeldung über Alarminator (Cloud Function)
+
+Einmalig, in der [Google Cloud Shell](https://shell.cloud.google.com) (Projekt `fmstool`):
+
+1. In der Firebase-Konsole auf den Tarif **Blaze** umstellen (für Cloud Functions nötig).
+   Bei dieser Nutzung bleibt es im kostenlosen Kontingent. Empfohlen: unter *Nutzung und
+   Abrechnung* ein Budget mit Warnung, z. B. 5 €.
+2. Der Funktion erlauben, Anmelde-Token auszustellen:
+
+   ```bash
+   gcloud services enable iamcredentials.googleapis.com --project fmstool
+   ```
+
+   ```bash
+   gcloud iam service-accounts add-iam-policy-binding 345646995186-compute@developer.gserviceaccount.com --member=serviceAccount:345646995186-compute@developer.gserviceaccount.com --role=roles/iam.serviceAccountTokenCreator --project fmstool
+   ```
+
+3. Code holen und Funktion veröffentlichen:
+
+   ```bash
+   git clone https://github.com/Hobix0/ALARMiator-FMS-Tool.git && cd ALARMiator-FMS-Tool && npm ci --prefix functions
+   ```
+
+   ```bash
+   firebase login --no-localhost
+   ```
+
+   ```bash
+   firebase deploy --only functions,database --project fmstool
+   ```
+
+   Das veröffentlicht auch die Datenbank-Regeln. Nach Änderungen an `functions/` diesen
+   Befehl erneut ausführen (vorher `git pull`).
 
 ### 2. Ersten Admin anlegen
 
@@ -113,8 +153,9 @@ npm run test:rules   # Datenbank-Regeln gegen den Firebase-Emulator (braucht Jav
 npm run build        # fertige Seite nach dist/
 ```
 
-Lokal ohne echtes Firebase: Emulator starten (`npx firebase emulators:start --only auth,database
---project demo-fms`) und `VITE_USE_EMULATOR=1 npm run dev`.
+Lokal ohne echtes Firebase: Emulator starten (`npx firebase emulators:start --only auth,database,functions
+--project demo-fms`) und `VITE_USE_EMULATOR=1 npm run dev`. Für die Funktion kann in
+`functions/.env.local` `ALARMINATOR_ORIGIN=http://127.0.0.1:8787` auf einen Test-Server zeigen.
 
 ### Aufbau
 
@@ -129,6 +170,7 @@ src/
   styles/              Gestaltung
 public/                Icons, Manifest, Service-Worker
 tests/                 Unit-Tests und Regel-Tests
+functions/             Cloud Function: Anmeldung mit Alarminator-Zugangsdaten
 database.rules.json    Zugriffsregeln der Datenbank
 ```
 

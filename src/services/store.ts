@@ -133,13 +133,37 @@ export function watchRequests(cb: (r: Map<string, AccessRequest>) => void): Unsu
 /** Nutzer freischalten / Rolle aendern (entfernt eine offene Anfrage). */
 export async function grantRole(userId: string, role: Role, name: string, email: string): Promise<void> {
   await update(ref(getDb(), ovPath()), {
+    [`blocked/${userId}`]: null,
     [`users/${userId}`]: { role, name: name.slice(0, 60), email: email.slice(0, 120) },
     [`requests/${userId}`]: null,
   });
 }
 
-export async function revokeUser(userId: string): Promise<void> {
-  await remove(ref(getDb(), ovPath("users", userId)));
+/** Zugang entziehen und sperren (sonst wuerde die naechste Alarminator-Anmeldung ihn neu anlegen). */
+export async function revokeUser(userId: string, name: string): Promise<void> {
+  await update(ref(getDb(), ovPath()), {
+    [`users/${userId}`]: null,
+    [`blocked/${userId}`]: { name: name.slice(0, 60) },
+  });
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  await remove(ref(getDb(), ovPath("blocked", userId)));
+}
+
+export function watchBlocked(cb: (b: Map<string, string>) => void): Unsub {
+  return onValue(
+    ref(getDb(), ovPath("blocked")),
+    (s) => {
+      const out = new Map<string, string>();
+      Object.entries((s.val() as Record<string, unknown> | null) ?? {}).forEach(([k, v]) => {
+        const name = typeof v === "object" && v !== null ? (v as Record<string, unknown>).name : null;
+        out.set(k, typeof name === "string" ? name.slice(0, 60) : "");
+      });
+      cb(out);
+    },
+    noop,
+  );
 }
 
 export async function rejectRequest(userId: string): Promise<void> {
