@@ -1,16 +1,18 @@
-# OS
+# Abhaengigkeiten / Build
+node_modules/
+dist/
+
+# Firebase-Emulator
+*-debug.log
+.firebase/
+
+# Lokale Umgebungswerte
+.env
+.env.*
+
+# OS / Editor
 .DS_Store
 Thumbs.db
-
-# Editor
 .vscode/
 .idea/
 *.swp
-
-# Logs / temp
-*.log
-tmp/
-
-# Lokale, nicht zu teilende Konfiguration (falls du spaeter eine anlegst)
-js/config.local.js
-.env
