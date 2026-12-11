@@ -33,7 +33,7 @@ export interface PageOptions {
 }
 
 
-const LOGO = "icons/logo-mark.png";
+const LOGO = "icons/mark.svg";
 
 export function startPage(opts: PageOptions): void {
   purgeLegacyStorage();

@@ -18,7 +18,7 @@ export function renderBar(session: ReadySession, current: PageId, title: string,
   );
   const bar = h("header", { class: "bar" },
     h("a", { class: "brand", href: "./index.html", "aria-label": "Startseite" },
-      h("img", { src: "icons/logo-mark.png", alt: "" }), h("span", null, "FMS")),
+      h("img", { src: "icons/mark.svg", alt: "" }), h("span", null, "FMS")),
     h("div", { class: "title" }, title),
     nav);
   return bar;
