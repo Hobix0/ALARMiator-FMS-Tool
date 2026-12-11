@@ -82,6 +82,11 @@ Offline-Rückfall. Ist die App gerade offen, wenn eine neue Version erscheint, k
 „Neue Version verfügbar – Neu laden“. Installierte Apps auf Handys bekommen Änderungen also
 automatisch.
 
+## Schnittstelle für andere Apps
+
+Status und Positionen lassen sich von anderen Apps lesen (nur lesen, eigenes Konto mit Rolle
+„Ansehen“). Anleitung: [`docs/API.md`](docs/API.md).
+
 ## Fahrzeuge und Gruppen pflegen
 
 [`src/data/vehicles.ts`](src/data/vehicles.ts) – Name, Icon (`public/icons/fahrzeuge/`) und
