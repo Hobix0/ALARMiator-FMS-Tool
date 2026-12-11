@@ -82,12 +82,16 @@ export async function writePosition(keys: readonly string[], lat: number, lng: n
 
 /* ---------------------------- Admin ---------------------------- */
 
-export async function setIssi(key: string, issi: string | null): Promise<void> {
-  if (!VEHICLE_KEYS.has(key)) throw new Error("Unbekanntes Fahrzeug.");
-  const r = ref(getDb(), ovPath("private", "issi", key));
-  if (issi === null || issi.trim() === "") return remove(r);
-  if (!ISSI_RE.test(issi.trim())) throw new Error("ISSI darf nur aus Ziffern bestehen.");
-  await set(r, issi.trim());
+/** Mehrere ISSIs in EINEM Schritt speichern (leer = loeschen). */
+export async function setIssis(changes: ReadonlyMap<string, string>): Promise<void> {
+  const upd: Record<string, string | null> = {};
+  for (const [key, raw] of changes) {
+    if (!VEHICLE_KEYS.has(key)) throw new Error("Unbekanntes Fahrzeug.");
+    const issi = raw.trim();
+    if (issi && !ISSI_RE.test(issi)) throw new Error("ISSI darf nur aus Ziffern bestehen.");
+    upd[key] = issi || null;
+  }
+  if (Object.keys(upd).length) await update(ref(getDb(), ovPath("private", "issi")), upd);
 }
 
 export async function setSecrets(s: AlarminatorSecrets): Promise<void> {

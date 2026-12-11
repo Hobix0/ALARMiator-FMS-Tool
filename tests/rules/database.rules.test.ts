@@ -157,6 +157,13 @@ describe("admin", () => {
     await assertSucceeds(set(ref(d, `${P}/private/issi/rs_22_51`), "85539"));
     await assertSucceeds(set(ref(d, `${P}/private/alarminator`), { token: "NEW", basic: "u:p" }));
   });
+  it("speichert viele ISSIs in einem Schritt", async () => {
+    await assertSucceeds(
+      update(ref(db("admin1"), `${P}/private/issi`), { rs_22_51: "85539", rs_24_54: "90287", rs_86_45: "8168", rs_21_10: null }),
+    );
+    await assertFails(update(ref(db("admin1"), `${P}/private/issi`), { rs_22_51: "85539", rs_24_54: "9x" }));
+    await assertFails(update(ref(db("op1"), `${P}/private/issi`), { rs_22_51: "1" }));
+  });
   it("prueft auch Admin-Eingaben", async () => {
     const d = db("admin1");
     await assertFails(set(ref(d, `${P}/private/issi/rs_22_51`), "12ab"));

@@ -11,7 +11,7 @@ import { ISSI_RE } from "../domain/validate";
 import { toStatusCode } from "../domain/status";
 import { getDb, ovPath } from "../services/firebase";
 import {
-  grantRole, rejectRequest, revokeUser, setIssi, setSecrets,
+  grantRole, rejectRequest, revokeUser, setIssis, setSecrets,
   watchIssis, watchRequests, watchSecrets, watchUsers,
 } from "../services/store";
 import { badge, confirmDialog, formatTime, h, replaceChildren, toast } from "../ui/dom";
@@ -99,36 +99,53 @@ function mount(session: ReadySession): () => void {
       }))));
   }));
 
-  /* ---------- ISSIs ---------- */
+  /* ---------- ISSIs ----------
+     Geaenderte Felder werden gemerkt und nie von eingehenden DB-Daten
+     ueberschrieben; gespeichert wird alles in einem Schritt. */
   const issiInputs = new Map<string, HTMLInputElement>();
+  const dirty = new Set<string>();
   const issiStatus = h("span", { class: "saved", role: "status" });
+  const saveBtn = h("button", { class: "btn primary", type: "button", disabled: true }, "ISSIs speichern");
+  const updateSaveBtn = () => {
+    saveBtn.disabled = dirty.size === 0;
+    saveBtn.textContent = dirty.size ? `ISSIs speichern (${dirty.size})` : "ISSIs speichern";
+  };
   replaceChildren(issiBody,
     h("table", { class: "tbl" },
       h("thead", null, h("tr", null, h("th", null, "Fahrzeug"), h("th", null, "ISSI"))),
       h("tbody", null, ...VEHICLES.map((v) => {
         const inp = h("input", { class: "input", inputmode: "numeric", pattern: "[0-9]*", maxlength: 8, autocomplete: "off", "aria-label": `ISSI ${v.name}` });
+        inp.addEventListener("input", () => {
+          inp.value = inp.value.replace(/\D/g, "");
+          if (inp.value === (currentIssis.get(v.key) ?? "")) dirty.delete(v.key);
+          else dirty.add(v.key);
+          issiStatus.textContent = "";
+          updateSaveBtn();
+        });
         issiInputs.set(v.key, inp);
         return h("tr", null, h("td", null, v.name), h("td", { class: "num" }, inp));
       }))),
-    h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", on: { click: saveIssis } }, "ISSIs speichern"), issiStatus));
+    h("div", { class: "actions" }, saveBtn, issiStatus));
   let currentIssis = new Map<string, string>();
   unsubs.push(watchIssis((m) => {
     currentIssis = m;
-    issiInputs.forEach((inp, k) => { if (document.activeElement !== inp) inp.value = m.get(k) ?? ""; });
+    issiInputs.forEach((inp, k) => { if (!dirty.has(k)) inp.value = m.get(k) ?? ""; });
   }));
-  async function saveIssis(): Promise<void> {
-    const bad = [...issiInputs].filter(([, i]) => i.value.trim() && !ISSI_RE.test(i.value.trim()));
-    if (bad.length) return toast("Ungültige ISSI (nur Ziffern, max. 8).", "err");
+  saveBtn.addEventListener("click", async () => {
+    // Werte VOR dem Speichern einsammeln
+    const changes = new Map([...dirty].map((k) => [k, issiInputs.get(k)!.value.trim()] as const));
+    if ([...changes.values()].some((v) => v && !ISSI_RE.test(v))) return toast("Ungültige ISSI (nur Ziffern, max. 8).", "err");
+    saveBtn.disabled = true;
     try {
-      for (const [k, inp] of issiInputs) {
-        const v = inp.value.trim();
-        if ((currentIssis.get(k) ?? "") !== v) await setIssi(k, v || null);
-      }
-      issiStatus.textContent = "Gespeichert " + formatTime(Date.now());
+      await setIssis(changes);
+      changes.forEach((_, k) => dirty.delete(k));
+      issiStatus.textContent = `${changes.size} gespeichert, ${formatTime(Date.now())} Uhr`;
     } catch {
-      toast("Speichern fehlgeschlagen.", "err");
+      toast("Speichern fehlgeschlagen. Bitte erneut versuchen.", "err");
+    } finally {
+      updateSaveBtn();
     }
-  }
+  });
 
   /* ---------- Alarminator ---------- */
   const tok = h("input", { id: "aTok", class: "input", type: "password", autocomplete: "off", maxlength: 300 });
@@ -144,12 +161,16 @@ function mount(session: ReadySession): () => void {
     h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", on: { click: async () => {
       if (!tok.value.trim()) return toast("API-Token fehlt.", "err");
       const sec = basic.value.trim() ? { token: tok.value, basic: basic.value } : { token: tok.value };
-      await setSecrets(sec).then(() => (secStatus.textContent = "Gespeichert " + formatTime(Date.now())),
+      await setSecrets(sec).then(() => { secDirty = false; secStatus.textContent = "Gespeichert " + formatTime(Date.now()); },
         () => toast("Speichern fehlgeschlagen.", "err"));
     } } }, "Zugang speichern"), secStatus));
+  let secDirty = false;
+  tok.addEventListener("input", () => (secDirty = true));
+  basic.addEventListener("input", () => (secDirty = true));
   unsubs.push(watchSecrets((s) => {
-    if (document.activeElement !== tok) tok.value = s?.token ?? "";
-    if (document.activeElement !== basic) basic.value = s?.basic ?? "";
+    if (secDirty) return; // ungespeicherte Eingaben nicht ueberschreiben
+    tok.value = s?.token ?? "";
+    basic.value = s?.basic ?? "";
   }));
 
   /* ---------- Protokoll ---------- */
